@@ -59,10 +59,19 @@
   }
   function pickVoice(lang) {
     if (!SYN) return null;
-    var vs = window.speechSynthesis.getVoices() || [], best = null, i, v;
+    var vs = window.speechSynthesis.getVoices() || [], best = null, bs = -1, i;
+    var GOOD = ['natural', 'neural', 'enhanced', 'premium', 'siri', 'google', 'microsoft', 'maged', 'maryam', 'hoda', 'naayf', 'zeina', 'salma', 'laila', 'amina', 'omar', 'hala', 'anna', 'petra', 'markus', 'katja', 'conrad', 'vicki', 'samantha', 'daniel', 'alex', 'serena', 'karen', 'moira', 'tessa', 'helena', 'yuna'];
+    var BAD = ['compact', 'eloquence', 'espeak', 'pico', 'festival', 'bells', 'albert', 'zarvox', 'trinoid', 'whisper', 'bahh', 'boing', 'bubbles', 'cellos', 'deranged', 'hysterical', 'organ', 'superstar', 'wobble', 'jester', 'ralph', 'fred', 'kathy', 'grandma', 'grandpa', 'rocko', 'shelley', 'junior', 'pipe'];
     for (i = 0; i < vs.length; i++) {
-      v = vs[i];
-      if ((v.lang || '').toLowerCase().indexOf(lang) === 0) { best = v; if (v.localService) break; }
+      var v = vs[i], n = ((v.name || '') + ' ' + (v.voiceURI || '')).toLowerCase(), l = (v.lang || '').toLowerCase();
+      if (l.indexOf(lang) !== 0) continue;
+      var sc = 10;
+      if (l.indexOf(lang + '-') === 0) sc += 2;
+      for (var g = 0; g < GOOD.length; g++) if (n.indexOf(GOOD[g]) > -1) sc += 7;
+      for (var b = 0; b < BAD.length; b++) if (n.indexOf(BAD[b]) > -1) sc -= 25;
+      if (v.localService) sc += 3;
+      if (v.default) sc += 1;
+      if (sc > bs) { bs = sc; best = v; }
     }
     return best;
   }
@@ -77,7 +86,7 @@
       var v = pickVoice(lang);
       if (v) u.voice = v;
       u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : (lang === 'en' ? 'en-US' : 'de-DE'));
-      u.rate = .95; u.pitch = 1;
+      u.rate = .93; u.pitch = 1; u.volume = 1;
       var done = false;
       u.onend = function () { if (done) return; done = true; if (onend) onend(); };
       u.onerror = function () { if (done) return; done = true; if (onend) onend(); };
@@ -146,7 +155,7 @@
         var v = pickVoice(lang);
         if (v) u.voice = v;
         u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : (lang === 'en' ? 'en-US' : 'de-DE'));
-        u.rate = .94;
+        u.rate = .93;
         if (i === chunks.length - 1) u.onend = function () { state = 'idle'; btn.classList.remove('on'); setLabel(L[0]); };
         window.speechSynthesis.speak(u);
       }
@@ -176,6 +185,35 @@
       ['Wenn du die Vorhersagen hören möchtest, wähle deine Sprache.', 'de']
     ];
     var busy = false, timer = null;
+    function drawSignature(dur) {
+      var svg = intro.querySelector('.sigsvg'); if (!svg) return;
+      var rect = svg.querySelector('.sdraw'), pen = svg.querySelector('.qpen'), rot = svg.querySelector('.qpenrot');
+      if (!rect || !pen) return;
+      var P = [[44,98],[50,74],[58,56],[66,50],[72,60],[64,82],[54,100],[64,104],[74,92],[82,78],[90,72],[98,84],[106,96],[114,88],[122,74],[130,70],[138,82],[146,94],[154,96],[162,84],[170,70],[178,64],[186,76],[194,88],[202,96],[210,92],[218,78],[226,66],[234,62],[242,74],[250,86],[258,96],[266,90],[274,76],[282,68],[290,80],[298,92],[306,96],[314,88],[322,74],[330,66],[338,78],[346,90],[354,96],[362,90],[370,78],[378,72],[386,84],[396,92]];
+      var CUM = [0], T = 0, i;
+      for (i = 1; i < P.length; i++) {
+        var dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1];
+        T += Math.sqrt(dx * dx + dy * dy); CUM.push(T);
+      }
+      pen.setAttribute('opacity', '1');
+      var start = null;
+      function frame(ts) {
+        if (start === null) start = ts;
+        var t = Math.min(1, (ts - start) / dur);
+        var e = t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        var d = e * T, k = 0;
+        while (k < CUM.length - 2 && CUM[k + 1] < d) k++;
+        var seg = (CUM[k + 1] - CUM[k]) || 1, f = (d - CUM[k]) / seg;
+        var x = P[k][0] + (P[k + 1][0] - P[k][0]) * f;
+        var y = P[k][1] + (P[k + 1][1] - P[k][1]) * f;
+        pen.setAttribute('transform', 'translate(' + x.toFixed(2) + ',' + y.toFixed(2) + ')');
+        rot.setAttribute('transform', 'rotate(' + (15 + 7 * Math.sin(t * 15)).toFixed(1) + ')');
+        rect.setAttribute('width', (x + 70).toFixed(1));
+        if (t < 1) requestAnimationFrame(frame);
+        else setTimeout(function () { pen.setAttribute('opacity', '0'); }, 150);
+      }
+      requestAnimationFrame(frame);
+    }
     function run(lang, href) {
       if (busy) return; busy = true; pending = href;
       window.speechSynthesis && window.speechSynthesis.cancel();
@@ -183,11 +221,11 @@
       requestAnimationFrame(function () { intro.classList.add('spin'); });
       whoosh();
       setTimeout(function () { intro.classList.add('press'); thud(); }, 1480);
-      setTimeout(function () { intro.classList.add('signing'); scratch(); }, 1900);
+      setTimeout(function () { intro.classList.add('signing'); scratch(); drawSignature(1750); }, 1900);
       setTimeout(function () { intro.classList.add('showtxt'); }, 3220);
       var go = function () { window.location.href = href; };
       setTimeout(function () { speak(WELCOME[lang] || WELCOME.en, lang, go); }, 3400);
-      timer = setTimeout(go, 14000);
+      timer = setTimeout(go, GO ? 7000 : 14000);
     }
     var pending = null;
     var skip = document.getElementById('introSkip');
@@ -198,6 +236,20 @@
         ev.preventDefault();
         run(this.getAttribute('data-l') || 'ar', this.getAttribute('href'));
       });
+    }
+    var GO = (function () { var m = /[?&]go=(ar|en|de)/.exec(window.location.search); return m ? m[1] : null; })();
+    if (GO) {
+      var target = null, q;
+      for (q = 0; q < links.length; q++) if (links[q].getAttribute('data-l') === GO) target = links[q];
+      if (target) {
+        var gh = target.getAttribute('href');
+        setTimeout(function () { run(GO, gh); }, 50);
+        var unlocked = false;
+        document.addEventListener('pointerdown', function () {
+          if (unlocked) return; unlocked = true;
+          var c = actx(); if (c && c.state === 'suspended') c.resume();
+        }, { passive: true });
+      }
     }
     var sb = document.getElementById('gateSound');
     if (sb) {

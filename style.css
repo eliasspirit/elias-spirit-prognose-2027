@@ -263,6 +263,7 @@ footer .flinks a:hover{color:var(--gold)}
 .sreveal{transform:scaleX(0);transform-box:fill-box;transform-origin:left center}
 .intro.signing .sreveal{animation:sigReveal 1.35s cubic-bezier(.34,.03,.22,1) forwards}
 @keyframes sigReveal{to{transform:scaleX(1)}}
+.sigwrap .qpen{pointer-events:none}
 .pen{position:absolute;width:11%;left:9%;top:8%;opacity:0;transform-origin:50% 98%;transform:rotate(14deg);
   filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
 .intro.signing .pen{animation:penGlide 1.35s cubic-bezier(.34,.03,.22,1) forwards}
