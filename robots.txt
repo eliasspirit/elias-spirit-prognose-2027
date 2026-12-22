@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eliasspirit.github.io/elias-spirit-prognose-2027/sitemap.xml
