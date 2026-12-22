@@ -27,7 +27,7 @@ img{max-width:100%}
 .wrap{width:min(var(--max),92vw);margin:0 auto}
 
 /* ---------- top bar ---------- */
-.bar{position:sticky;top:0;z-index:40;background:rgba(9,8,7,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--gold-line)}
+.bar{position:sticky;top:0;z-index:40;background:rgba(9,8,7,.97);backdrop-filter:blur(14px);border-bottom:1px solid var(--gold-line)}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:64px}
 .brand{display:flex;align-items:center;gap:.7rem;letter-spacing:.34em;font-size:.72rem;color:var(--gold);text-transform:uppercase;font-family:var(--serif)}
 .brand b{font-weight:600}
