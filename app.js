@@ -1,0 +1,216 @@
+/* Elias Spirit — Prognose 2027 · audio + seal intro */
+(function () {
+  'use strict';
+  var SYN = ('speechSynthesis' in window);
+  var AC = null;
+  function actx() {
+    if (AC) return AC;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { AC = new C(); } catch (e) { AC = null; }
+    return AC;
+  }
+  function whoosh() {
+    var c = actx(); if (!c) return;
+    if (c.state === 'suspended') c.resume();
+    var d = 1.5, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) { var t = i / n; ch[i] = (Math.random() * 2 - 1) * Math.pow(t, .75) * (1 - t * .1); }
+    var s = c.createBufferSource(); s.buffer = b;
+    var f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.0;
+    f.frequency.setValueAtTime(300, c.currentTime);
+    f.frequency.exponentialRampToValueAtTime(2700, c.currentTime + d * .85);
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.14, c.currentTime + .32);
+    g.gain.exponentialRampToValueAtTime(0.0006, c.currentTime + d);
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+  }
+  function thud() {
+    var c = actx(); if (!c) return;
+    var t0 = c.currentTime;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(112, t0);
+    o.frequency.exponentialRampToValueAtTime(40, t0 + .26);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.46, t0 + .012);
+    g.gain.exponentialRampToValueAtTime(0.0006, t0 + .46);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + .52);
+    var n = Math.floor(c.sampleRate * .1), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var s = c.createBufferSource(); s.buffer = b;
+    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500;
+    var g2 = c.createGain(); g2.gain.value = .2;
+    s.connect(f); f.connect(g2); g2.connect(c.destination); s.start(t0);
+  }
+  function pickVoice(lang) {
+    if (!SYN) return null;
+    var vs = window.speechSynthesis.getVoices() || [], best = null, i, v;
+    for (i = 0; i < vs.length; i++) {
+      v = vs[i];
+      if ((v.lang || '').toLowerCase().indexOf(lang) === 0) { best = v; if (v.localService) break; }
+    }
+    return best;
+  }
+  function speak(text, lang, onend) {
+    if (!SYN) { if (onend) setTimeout(onend, 400); return; }
+    var tries = 0;
+    (function attempt() {
+      var vs = window.speechSynthesis.getVoices() || [];
+      if (!vs.length && tries < 6) { tries++; setTimeout(attempt, 150); return; }
+      if (!vs.length) { if (onend) setTimeout(onend, 900); return; }
+      var u = new SpeechSynthesisUtterance(text);
+      var v = pickVoice(lang);
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : (lang === 'en' ? 'en-US' : 'de-DE'));
+      u.rate = .95; u.pitch = 1;
+      var done = false;
+      u.onend = function () { if (done) return; done = true; if (onend) onend(); };
+      u.onerror = function () { if (done) return; done = true; if (onend) onend(); };
+      window.speechSynthesis.speak(u);
+    })();
+  }
+  window.ES = { speak: speak, whoosh: whoosh, thud: thud, syn: SYN };
+
+  /* ---------- content page reader ---------- */
+  var btn = document.getElementById('listenBtn');
+  if (btn && SYN) {
+    var lang = btn.getAttribute('data-lang') || 'ar';
+    var lbl = btn.querySelector('.lb');
+    var L = {
+      ar: ['استمع للتوقعات', 'إيقاف مؤقت', 'متابعة'],
+      en: ['Listen', 'Pause', 'Resume'],
+      de: ['Anhören', 'Pause', 'Weiter']
+    }[lang] || ['Listen', 'Pause', 'Resume'];
+    var state = 'idle';
+    function collect() {
+      var out = [], i, n, txt;
+      var h = document.querySelector('.cover h1');
+      if (h) {
+        n = h.cloneNode(true); var ys = n.querySelector('.yr');
+        txt = n.textContent.replace(/\s+/g, ' ').trim();
+        if (txt) out.push(txt);
+      }
+      var sub = document.querySelector('.cover .sub');
+      if (sub) out.push(sub.textContent.replace(/\s+/g, ' ').trim());
+      var blocks = document.querySelectorAll('.post-inner article .blk');
+      for (i = 0; i < blocks.length; i++) {
+        var hs = blocks[i].querySelector('h2');
+        if (hs) {
+          var c = hs.cloneNode(true), sp = c.querySelector('.n');
+          if (sp) sp.parentNode.removeChild(sp);
+          out.push(c.textContent.replace(/\s+/g, ' ').trim());
+        }
+        var ps = blocks[i].querySelectorAll('p');
+        for (var j = 0; j < ps.length; j++) out.push(ps[j].textContent.replace(/\s+/g, ' ').trim());
+      }
+      return out.join('. ').replace(/\.(\s*\.)+/g, '.').replace(/\s+/g, ' ').trim();
+    }
+    function chunk(text) {
+      var parts = text.match(/[^.!?؟\n]+[.!?؟]*/g) || [text], out = [], cur = '';
+      for (var i = 0; i < parts.length; i++) {
+        var s = parts[i].trim();
+        if (!s) continue;
+        if ((cur + ' ' + s).length > 190) { if (cur) out.push(cur); cur = s; }
+        else cur = cur ? cur + ' ' + s : s;
+      }
+      if (cur) out.push(cur);
+      return out;
+    }
+    function setLabel(t) { if (lbl) lbl.textContent = t; }
+    function stopAll() {
+      window.speechSynthesis.cancel();
+      state = 'idle'; btn.classList.remove('on'); setLabel(L[0]);
+    }
+    function start() {
+      var text = collect();
+      if (!text) return;
+      window.speechSynthesis.cancel();
+      var chunks = chunk(text);
+      for (var i = 0; i < chunks.length; i++) {
+        var u = new SpeechSynthesisUtterance(chunks[i]);
+        var v = pickVoice(lang);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : (lang === 'ar' ? 'ar-SA' : (lang === 'en' ? 'en-US' : 'de-DE'));
+        u.rate = .94;
+        if (i === chunks.length - 1) u.onend = function () { state = 'idle'; btn.classList.remove('on'); setLabel(L[0]); };
+        window.speechSynthesis.speak(u);
+      }
+      state = 'playing'; btn.classList.add('on'); setLabel(L[1]);
+    }
+    btn.addEventListener('click', function () {
+      if (state === 'idle') { start(); return; }
+      if (state === 'playing') { window.speechSynthesis.pause(); state = 'paused'; btn.classList.remove('on'); setLabel(L[2]); return; }
+      window.speechSynthesis.resume(); state = 'playing'; btn.classList.add('on'); setLabel(L[1]);
+    });
+    window.addEventListener('pagehide', stopAll);
+  } else if (btn) {
+    btn.style.display = 'none';
+  }
+
+  /* ---------- gate seal intro ---------- */
+  var intro = document.getElementById('intro');
+  if (intro) {
+    var WELCOME = {
+      ar: 'أهلاً بك في توقعات إلياس سبيريت لسنة ألفين وسبعة وعشرين. إذا بدك تسمع التوقعات، اضغط على لغتك.',
+      en: 'Welcome to the 2027 predictions of Elias Spirit. If you want to hear the predictions, choose your language.',
+      de: 'Willkommen bei den Prognosen 2027 von Elias Spirit. Wenn du die Vorhersagen hören möchtest, wähle deine Sprache.'
+    };
+    var GUIDE = [
+      ['اذا بدك تسمع التوقعات، اضغط على لغتك.', 'ar'],
+      ['If you want to hear the predictions, choose your language.', 'en'],
+      ['Wenn du die Vorhersagen hören möchtest, wähle deine Sprache.', 'de']
+    ];
+    var busy = false, timer = null;
+    function run(lang, href) {
+      if (busy) return; busy = true; pending = href;
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      intro.classList.add('on');
+      requestAnimationFrame(function () { intro.classList.add('spin'); });
+      whoosh();
+      setTimeout(function () { intro.classList.add('press'); thud(); }, 1480);
+      setTimeout(function () { intro.classList.add('showtxt'); }, 1560);
+      var go = function () { window.location.href = href; };
+      setTimeout(function () { speak(WELCOME[lang] || WELCOME.en, lang, go); }, 2300);
+      timer = setTimeout(go, 14000);
+    }
+    var pending = null;
+    var skip = document.getElementById('introSkip');
+    if (skip) skip.addEventListener('click', function () { if (pending) window.location.href = pending; });
+    var links = document.querySelectorAll('.lang');
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function (ev) {
+        ev.preventDefault();
+        run(this.getAttribute('data-l') || 'ar', this.getAttribute('href'));
+      });
+    }
+    var sb = document.getElementById('gateSound');
+    if (sb) {
+      sb.addEventListener('click', function () {
+        if (!SYN) return;
+        window.speechSynthesis.cancel();
+        var k = 0;
+        (function next() {
+          if (k >= GUIDE.length) return;
+          var g = GUIDE[k++];
+          speak(g[0], g[1], function () { setTimeout(next, 260); });
+        })();
+      });
+    }
+    /* gentle autoplay of the trilingual guide, cancelled as soon as a language is chosen */
+    window.addEventListener('load', function () {
+      if (!SYN) return;
+      setTimeout(function () {
+        var v = window.speechSynthesis.getVoices() || [];
+        if (!v.length) { window.speechSynthesis.onvoiceschanged = function () { }; }
+        if (busy) return;
+        var k = 0;
+        (function next() {
+          if (busy || k >= GUIDE.length) return;
+          var g = GUIDE[k++];
+          speak(g[0], g[1], function () { setTimeout(next, 280); });
+        })();
+      }, 1100);
+    });
+  }
+})();
