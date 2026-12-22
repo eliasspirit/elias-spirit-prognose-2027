@@ -157,7 +157,7 @@ html[dir="rtl"] .gate h1{font-family:var(--ar-serif);line-height:1.4}
 .lang{display:block;border:1px solid var(--gold-line);padding:1.7rem 1.2rem;transition:.25s;background:rgba(255,255,255,.012)}
 .lang:hover{border-color:var(--gold-dim);background:rgba(217,185,106,.07);transform:translateY(-3px)}
 .lang .native{display:block;font-size:1.5rem;color:var(--gold-2);font-family:var(--ar-serif);margin-bottom:.3rem}
-.lang .latin{display:block;font-family:var(--serif);font-size:.68rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
+.lang .latin{display:block;font-family:var(--serif);font-size:.74rem;letter-spacing:.16em;color:var(--muted);margin-top:.35rem}
 .lang .dir{display:block;margin-top:.9rem;font-size:.74rem;color:var(--gold);opacity:.8}
 
 /* ---------- footer ---------- */
