@@ -43,6 +43,20 @@
     var g2 = c.createGain(); g2.gain.value = .2;
     s.connect(f); f.connect(g2); g2.connect(c.destination); s.start(t0);
   }
+  function scratch() {
+    var c = actx(); if (!c) return;
+    var d = 1.35, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) {
+      var t = i / n;
+      ch[i] = (Math.random() * 2 - 1) * (0.35 + 0.65 * Math.abs(Math.sin(t * 26))) * Math.pow(Math.min(1, t * 6), .6) * (1 - Math.pow(t, 8));
+    }
+    var s = c.createBufferSource(); s.buffer = b;
+    var f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+    f.frequency.setValueAtTime(2600, c.currentTime);
+    f.frequency.linearRampToValueAtTime(4200, c.currentTime + d * .8);
+    var g = c.createGain(); g.gain.value = .085;
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+  }
   function pickVoice(lang) {
     if (!SYN) return null;
     var vs = window.speechSynthesis.getVoices() || [], best = null, i, v;
@@ -70,7 +84,7 @@
       window.speechSynthesis.speak(u);
     })();
   }
-  window.ES = { speak: speak, whoosh: whoosh, thud: thud, syn: SYN };
+  window.ES = { speak: speak, whoosh: whoosh, thud: thud, scratch: scratch, syn: SYN };
 
   /* ---------- content page reader ---------- */
   var btn = document.getElementById('listenBtn');
@@ -169,9 +183,10 @@
       requestAnimationFrame(function () { intro.classList.add('spin'); });
       whoosh();
       setTimeout(function () { intro.classList.add('press'); thud(); }, 1480);
-      setTimeout(function () { intro.classList.add('showtxt'); }, 1560);
+      setTimeout(function () { intro.classList.add('signing'); scratch(); }, 1900);
+      setTimeout(function () { intro.classList.add('showtxt'); }, 3220);
       var go = function () { window.location.href = href; };
-      setTimeout(function () { speak(WELCOME[lang] || WELCOME.en, lang, go); }, 2300);
+      setTimeout(function () { speak(WELCOME[lang] || WELCOME.en, lang, go); }, 3400);
       timer = setTimeout(go, 14000);
     }
     var pending = null;
