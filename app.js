@@ -249,23 +249,6 @@
           if (unlocked) return; unlocked = true;
           var c = actx(); if (c && c.state === 'suspended') c.resume();
         }, { passive: true });
-        setTimeout(function () {
-          var c = actx();
-          if (c && c.state === 'running') return;
-          if (document.getElementById('soundPill')) return;
-          var pill = document.createElement('button');
-          pill.type = 'button'; pill.dir = 'ltr'; pill.id = 'soundPill';
-          pill.textContent = 'اضغط للصوت · Tap for sound · Ton einschalten';
-          pill.style.cssText = 'position:fixed;left:50%;bottom:1.9rem;transform:translateX(-50%);z-index:9400;padding:.72rem 1.35rem;border-radius:999px;border:1px solid rgba(217,185,106,.62);background:rgba(12,10,8,.92);color:#f6e7c4;font:500 .86rem/1 system-ui,-apple-system,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.55)';
-          document.body.appendChild(pill);
-          pill.addEventListener('click', function () {
-            var cc = actx(); if (cc && cc.state === 'suspended') cc.resume();
-            window.speechSynthesis && window.speechSynthesis.cancel();
-            speak(WELCOME[GO] || WELCOME.en, GO);
-            pill.remove();
-          });
-          setTimeout(function () { if (pill.parentNode) pill.remove(); }, 8000);
-        }, 700);
       }
     }
     var sb = document.getElementById('gateSound');
